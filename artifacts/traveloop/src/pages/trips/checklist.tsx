@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
-import { ArrowLeft, Plus, Loader2, CheckSquare, Trash2, RotateCcw } from "lucide-react";
+import { ArrowLeft, Plus, Loader2, CheckSquare, Trash2, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useListChecklistItems, getListChecklistItemsQueryKey,
@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,6 +21,43 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 
 const CATEGORIES = ["clothing", "documents", "electronics", "toiletries", "medications", "food", "gear", "other"];
+
+const TEMPLATES: Record<string, { itemName: string; category: string }[]> = {
+  "🏖️ Beach Trip": [
+    { itemName: "Passport / ID", category: "documents" },
+    { itemName: "Sunscreen SPF 50", category: "toiletries" },
+    { itemName: "Sunglasses", category: "clothing" },
+    { itemName: "Swimsuit", category: "clothing" },
+    { itemName: "Beach towel", category: "gear" },
+    { itemName: "Flip flops", category: "clothing" },
+    { itemName: "Waterproof phone case", category: "electronics" },
+    { itemName: "After-sun lotion", category: "toiletries" },
+    { itemName: "Insect repellent", category: "toiletries" },
+  ],
+  "🏙️ City Break": [
+    { itemName: "Passport / ID", category: "documents" },
+    { itemName: "Travel insurance", category: "documents" },
+    { itemName: "Comfortable walking shoes", category: "clothing" },
+    { itemName: "City map / guidebook", category: "other" },
+    { itemName: "Portable charger", category: "electronics" },
+    { itemName: "Earphones", category: "electronics" },
+    { itemName: "Light jacket", category: "clothing" },
+    { itemName: "Reusable water bottle", category: "gear" },
+    { itemName: "Credit card & cash", category: "documents" },
+  ],
+  "🏕️ Adventure": [
+    { itemName: "Passport / ID", category: "documents" },
+    { itemName: "First aid kit", category: "medications" },
+    { itemName: "Hiking boots", category: "clothing" },
+    { itemName: "Thermal layers", category: "clothing" },
+    { itemName: "Rain jacket", category: "clothing" },
+    { itemName: "Headlamp + batteries", category: "gear" },
+    { itemName: "Trekking poles", category: "gear" },
+    { itemName: "Water purification tablets", category: "food" },
+    { itemName: "Emergency whistle", category: "gear" },
+    { itemName: "Sunscreen", category: "toiletries" },
+  ],
+};
 
 export default function TripChecklist() {
   const [, params] = useRoute("/trips/:id/checklist");
@@ -82,6 +120,23 @@ export default function TripChecklist() {
     }
   };
 
+  const [loadingTemplate, setLoadingTemplate] = useState(false);
+  const handleLoadTemplate = async (templateName: string) => {
+    setLoadingTemplate(true);
+    try {
+      const templateItems = TEMPLATES[templateName];
+      const existingNames = new Set(items.map(i => i.itemName.toLowerCase()));
+      const toAdd = templateItems.filter(t => !existingNames.has(t.itemName.toLowerCase()));
+      await Promise.all(toAdd.map(item => createItem.mutateAsync({ tripId, data: item })));
+      toast({ title: `${templateName} template loaded!`, description: `Added ${toAdd.length} items.` });
+      invalidate();
+    } catch {
+      toast({ title: "Failed to load template", variant: "destructive" });
+    } finally {
+      setLoadingTemplate(false);
+    }
+  };
+
   const packedCount = items.filter(i => i.isPacked).length;
   const grouped = CATEGORIES.reduce<Record<string, typeof items>>((acc, cat) => {
     const catItems = items.filter(i => i.category === cat);
@@ -109,6 +164,21 @@ export default function TripChecklist() {
               <RotateCcw className="h-4 w-4 mr-1" /> Reset
             </Button>
           )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" disabled={loadingTemplate}>
+                {loadingTemplate ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
+                Templates
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {Object.keys(TEMPLATES).map(name => (
+                <DropdownMenuItem key={name} onClick={() => handleLoadTemplate(name)}>
+                  {name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4 mr-2" /> Add Item
           </Button>

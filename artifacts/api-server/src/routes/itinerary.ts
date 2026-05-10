@@ -138,4 +138,22 @@ router.delete("/v1/day-activities/:id", requireAuth, async (req: AuthRequest, re
   res.status(204).send();
 });
 
+router.delete("/v1/days/:dayId", requireAuth, async (req: AuthRequest, res): Promise<void> => {
+  const dayId = parseInt(String(req.params.dayId));
+  if (isNaN(dayId)) { res.status(400).json({ error: "Invalid dayId" }); return; }
+
+  const [existing] = await db.select({ tripId: itineraryDaysTable.tripId })
+    .from(itineraryDaysTable).where(eq(itineraryDaysTable.id, dayId));
+  if (!existing) { res.status(404).json({ error: "Day not found" }); return; }
+
+  const [trip] = await db.select({ ownerId: tripsTable.ownerId }).from(tripsTable).where(eq(tripsTable.id, existing.tripId));
+  if (!trip || trip.ownerId !== req.userId) { res.status(403).json({ error: "Forbidden" }); return; }
+
+  // Delete all activities in the day first
+  await db.delete(dayActivitiesTable).where(eq(dayActivitiesTable.itineraryDayId, dayId));
+  // Then delete the day
+  await db.delete(itineraryDaysTable).where(eq(itineraryDaysTable.id, dayId));
+  res.status(204).send();
+});
+
 export default router;

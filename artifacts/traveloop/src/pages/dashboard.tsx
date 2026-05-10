@@ -3,7 +3,7 @@ import { useGetDashboard, getGetDashboardQueryKey } from "@workspace/api-client-
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MapPin, CalendarDays, Wallet, Plus, MoveRight, Compass, ArrowRight, Loader2 } from "lucide-react";
+import { MapPin, CalendarDays, Wallet, Plus, MoveRight, Compass, ArrowRight, Loader2, Rocket } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function Dashboard() {
@@ -21,6 +21,13 @@ export default function Dashboard() {
     if (hour < 18) return "Good afternoon";
     return "Good evening";
   };
+
+  // Countdown to next trip
+  const nextTrip = dashboard?.upcomingTrips?.[0];
+  const countdownDays = nextTrip
+    ? Math.max(0, Math.ceil((new Date(nextTrip.startDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+    : null;
+  const showCountdown = countdownDays !== null && countdownDays <= 60;
 
   if (isLoading) {
     return (
@@ -56,6 +63,33 @@ export default function Dashboard() {
           </Link>
         </div>
       </div>
+
+      {/* Countdown Banner */}
+      {showCountdown && nextTrip && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <Link href={`/trips/${nextTrip.id}`}>
+            <Card className="bg-gradient-to-r from-primary/20 via-primary/10 to-violet-500/10 border-primary/30 cursor-pointer hover:shadow-md transition-shadow">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary shrink-0">
+                  <Rocket className="h-5 w-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm">
+                    {countdownDays === 0
+                      ? "✈️ Your trip starts TODAY!"
+                      : `🗓 ${countdownDays} day${countdownDays !== 1 ? "s" : ""} until your next trip`}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">{nextTrip.title}</p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              </CardContent>
+            </Card>
+          </Link>
+        </motion.div>
+      )}
 
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

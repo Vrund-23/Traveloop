@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
 import { eq, and, isNull } from "drizzle-orm";
-import { db, usersTable, savedDestinationsTable, destinationsTable } from "@workspace/db";
+import { db, usersTable, savedDestinationsTable, destinationsTable, refreshTokensTable } from "@workspace/db";
 import { requireAuth, type AuthRequest } from "../middlewares/auth";
 import { UpdateUserProfileBody, ChangePasswordBody, SaveDestinationParams, UnsaveDestinationParams } from "@workspace/api-zod";
 
@@ -75,6 +75,15 @@ router.delete("/v1/users/saved-destinations/:destinationId", requireAuth, async 
 
   await db.delete(savedDestinationsTable)
     .where(and(eq(savedDestinationsTable.userId, req.userId!), eq(savedDestinationsTable.destinationId, params.data.destinationId)));
+  res.status(204).send();
+});
+
+router.delete("/v1/users/me", requireAuth, async (req: AuthRequest, res): Promise<void> => {
+  const userId = req.userId!;
+  // Revoke all refresh tokens
+  await db.delete(refreshTokensTable).where(eq(refreshTokensTable.userId, userId));
+  // Soft-delete the user
+  await db.update(usersTable).set({ deletedAt: new Date() }).where(eq(usersTable.id, userId));
   res.status(204).send();
 });
 

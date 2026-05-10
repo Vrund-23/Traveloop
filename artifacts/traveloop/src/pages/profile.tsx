@@ -5,29 +5,55 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUpdateUserProfile, useChangePassword, useGetSavedDestinations, getGetSavedDestinationsQueryKey, useUnsaveDestination } from "@workspace/api-client-react";
+import { useMutation } from "@tanstack/react-query";
+import { customFetch } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, MapPin, Trash2, User, Lock, Globe } from "lucide-react";
+import { Loader2, MapPin, Trash2, User, Lock, Globe, AlertTriangle } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { useLocation } from "wouter";
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
+  const [, setLocation] = useLocation();
 
   // Profile form
   const [name, setName] = useState(user?.name || "");
   const [preferredCurrency, setPreferredCurrency] = useState(user?.preferredCurrency || "USD");
+  const [preferredLanguage, setPreferredLanguage] = useState(user?.preferredLanguage || "en");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
   const updateProfile = useUpdateUserProfile();
 
   const handleSaveProfile = async () => {
     try {
-      await updateProfile.mutateAsync({ data: { name, preferredCurrency, avatarUrl: avatarUrl || undefined } });
+      await updateProfile.mutateAsync({ data: { name, preferredCurrency, preferredLanguage, avatarUrl: avatarUrl || undefined } });
       toast({ title: "Profile updated!" });
     } catch {
       toast({ title: "Failed to update profile", variant: "destructive" });
+    }
+  };
+
+  // Delete Account
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const deleteAccount = useMutation({
+    mutationFn: () => customFetch("/api/v1/users/me", { method: "DELETE" }),
+  });
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText !== "DELETE") {
+      toast({ title: 'Type DELETE to confirm', variant: "destructive" }); return;
+    }
+    try {
+      await deleteAccount.mutateAsync();
+      toast({ title: "Account deleted. Goodbye!" });
+      logout();
+      setLocation("/");
+    } catch {
+      toast({ title: "Failed to delete account", variant: "destructive" });
     }
   };
 
@@ -116,6 +142,27 @@ export default function Profile() {
             </Select>
           </div>
 
+          <div>
+            <Label className="flex items-center gap-1"><Globe className="h-3.5 w-3.5" /> Preferred Language</Label>
+            <Select value={preferredLanguage} onValueChange={setPreferredLanguage}>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[
+                  { code: "en", label: "English" },
+                  { code: "hi", label: "Hindi (हिन्दी)" },
+                  { code: "fr", label: "French (Français)" },
+                  { code: "de", label: "German (Deutsch)" },
+                  { code: "es", label: "Spanish (Español)" },
+                  { code: "ja", label: "Japanese (日本語)" },
+                  { code: "pt", label: "Portuguese (Português)" },
+                  { code: "ar", label: "Arabic (العربية)" },
+                ].map(l => (
+                  <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <Button onClick={handleSaveProfile} disabled={updateProfile.isPending}>
             {updateProfile.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             Save Profile
@@ -185,18 +232,60 @@ export default function Profile() {
         </CardContent>
       </Card>
 
-      {/* Account info */}
-      <Card className="border-border/50">
-        <CardContent className="p-5">
-          <div className="flex items-center justify-between text-sm">
+      {/* Danger Zone */}
+      <Card className="border-destructive/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base text-destructive">
+            <AlertTriangle className="h-4 w-4" /> Danger Zone
+          </CardTitle>
+          <CardDescription>These actions are permanent and cannot be undone.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between p-4 border border-destructive/30 rounded-lg bg-destructive/5">
             <div>
-              <p className="font-medium">Account Role</p>
-              <p className="text-muted-foreground">{user?.role || "USER"}</p>
+              <p className="font-medium text-sm">Delete Account</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Permanently delete your account and all associated data.</p>
             </div>
-            <Badge variant={user?.role === "ADMIN" ? "default" : "secondary"}>{user?.role || "USER"}</Badge>
+            <Button variant="destructive" size="sm" onClick={() => { setDeleteOpen(true); setDeleteConfirmText(""); }}>
+              Delete Account
+            </Button>
           </div>
         </CardContent>
       </Card>
+
+      {/* Delete Account Dialog */}
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Delete Your Account
+            </DialogTitle>
+            <DialogDescription>
+              This will permanently delete your account, all your trips, expenses, notes, and packing lists. This action <strong>cannot</strong> be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">To confirm, type <strong>DELETE</strong> below:</p>
+            <Input
+              placeholder="Type DELETE here"
+              value={deleteConfirmText}
+              onChange={e => setDeleteConfirmText(e.target.value)}
+              className="border-destructive/50 focus-visible:ring-destructive"
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteAccount}
+              disabled={deleteAccount.isPending || deleteConfirmText !== "DELETE"}
+            >
+              {deleteAccount.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Yes, Delete Everything
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

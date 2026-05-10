@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   useGetTrip, getGetTripQueryKey,
   useGetTripSummary, getGetTripSummaryQueryKey,
   useShareTrip, useDeleteTrip,
 } from "@workspace/api-client-react";
+import { useMutation } from "@tanstack/react-query";
+import { customFetch } from "@workspace/api-client-react";
 import { useRoute, Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,10 +17,11 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
   CalendarDays, MapPin, Wallet, Users, CheckSquare, ArrowLeft,
-  Loader2, FileText, Share2, Copy, Check, Trash2,
+  Loader2, FileText, Share2, Copy, Check, Trash2, CopyPlus, QrCode,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import QRCode from "qrcode";
 
 export default function TripDetail() {
   const [, params] = useRoute("/trips/:id");
@@ -37,12 +40,38 @@ export default function TripDetail() {
   const shareTrip = useShareTrip();
   const deleteTrip = useDeleteTrip();
 
+  // Duplicate trip
+  const duplicateTrip = useMutation({
+    mutationFn: (tripId: number) =>
+      customFetch<{ id: number }>(`/api/v1/trips/${tripId}/duplicate`, { method: "POST" }),
+  });
+  const handleDuplicate = async () => {
+    try {
+      const newTrip = await duplicateTrip.mutateAsync(tripId);
+      toast({ title: "Trip duplicated! Opening copy..." });
+      qc.invalidateQueries({ queryKey: ["trips"] });
+      setLocation(`/trips/${newTrip.id}`);
+    } catch {
+      toast({ title: "Failed to duplicate trip", variant: "destructive" });
+    }
+  };
+
   const [shareOpen, setShareOpen] = useState(false);
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [allowCopy, setAllowCopy] = useState(true);
   const [sharingLoading, setSharingLoading] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (shareToken) {
+      const url = `${window.location.origin}/shared/${shareToken}`;
+      QRCode.toDataURL(url, { width: 200, margin: 2 }).then(setQrCodeUrl);
+    } else {
+      setQrCodeUrl(null);
+    }
+  }, [shareToken]);
 
   const handleShare = async () => {
     setSharingLoading(true);
@@ -114,6 +143,10 @@ export default function TripDetail() {
           {trip.travelType && <span className="text-sm text-muted-foreground capitalize">{trip.travelType}</span>}
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleDuplicate} disabled={duplicateTrip.isPending}>
+            {duplicateTrip.isPending ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <CopyPlus className="h-4 w-4 mr-1.5" />}
+            Duplicate
+          </Button>
           <Button variant="outline" size="sm" onClick={() => { setShareOpen(true); setShareToken(null); }}>
             <Share2 className="h-4 w-4 mr-1.5" /> Share
           </Button>
@@ -244,6 +277,14 @@ export default function TripDetail() {
                     {linkCopied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                   </Button>
                 </div>
+                {qrCodeUrl && (
+                  <div className="flex flex-col items-center gap-2 py-2">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <QrCode className="h-3.5 w-3.5" /> Scan to open
+                    </p>
+                    <img src={qrCodeUrl} alt="QR Code" className="w-40 h-40 rounded-lg border" />
+                  </div>
+                )}
                 <Button variant="outline" className="w-full" asChild>
                   <Link href={`/shared/${shareToken}`} target="_blank">Preview Public Page</Link>
                 </Button>

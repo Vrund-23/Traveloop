@@ -1,17 +1,20 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
-import { ArrowLeft, Plus, MapPin, Loader2, Trash2, ChevronDown, ChevronUp, Clock } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Loader2, Trash2, ChevronDown, ChevronUp, Clock, ArrowUp, ArrowDown, Calendar, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useGetItinerary, getGetItineraryQueryKey,
   useListStops, getListStopsQueryKey,
-  useCreateStop, useDeleteStop,
+  useCreateStop, useDeleteStop, useReorderStops,
   useCreateDay,
   useAddDayActivity, useDeleteDayActivity,
   useSearchDestinations, useSearchActivities,
 } from "@workspace/api-client-react";
+import { useMutation } from "@tanstack/react-query";
+import { customFetch } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,8 +130,15 @@ export default function TripItinerary() {
     } catch { toast({ title: "Failed to remove stop", variant: "destructive" }); }
   };
 
-  const handleDeleteDay = async (_dayId: number) => {
-    toast({ title: "Day deletion coming soon", variant: "destructive" });
+  const deleteDay = useMutation({
+    mutationFn: (dayId: number) => customFetch(`/api/v1/days/${dayId}`, { method: "DELETE" }),
+  });
+  const handleDeleteDay = async (dayId: number) => {
+    try {
+      await deleteDay.mutateAsync(dayId);
+      toast({ title: "Day removed" });
+      invalidate();
+    } catch { toast({ title: "Failed to remove day", variant: "destructive" }); }
   };
 
   const deleteActivity = useDeleteDayActivity();
@@ -140,10 +150,29 @@ export default function TripItinerary() {
     } catch { toast({ title: "Failed to remove activity", variant: "destructive" }); }
   };
 
+  // Stop reorder
+  const reorderStops = useReorderStops();
+  const handleMoveStop = async (idx: number, direction: "up" | "down") => {
+    const newStops = [...stops];
+    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= newStops.length) return;
+    [newStops[idx], newStops[targetIdx]] = [newStops[targetIdx], newStops[idx]];
+    try {
+      await reorderStops.mutateAsync({ tripId, data: { stopIds: newStops.map(s => s.id) } });
+      invalidate();
+    } catch { toast({ title: "Failed to reorder stops", variant: "destructive" }); }
+  };
+
   const [expandedStops, setExpandedStops] = useState<Record<number, boolean>>({});
   const toggleStop = (id: number) => setExpandedStops(p => ({ ...p, [id]: !p[id] }));
 
+  // View mode
+  const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
+
   const loading = loadingDays || loadingStops;
+
+  // Calendar view helpers
+  const calendarDays = [...itinerary].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
@@ -155,9 +184,17 @@ export default function TripItinerary() {
           <h1 className="text-2xl font-bold tracking-tight">Itinerary Builder</h1>
           <p className="text-sm text-muted-foreground">{stops.length} stop{stops.length !== 1 ? "s" : ""} · {itinerary.length} days planned</p>
         </div>
-        <Button onClick={() => setAddStopOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" /> Add Stop
-        </Button>
+        <div className="flex gap-2">
+          <Button variant={viewMode === "list" ? "default" : "outline"} size="sm" onClick={() => setViewMode("list")}>
+            <List className="h-4 w-4" />
+          </Button>
+          <Button variant={viewMode === "calendar" ? "default" : "outline"} size="sm" onClick={() => setViewMode("calendar")}>
+            <Calendar className="h-4 w-4" />
+          </Button>
+          <Button onClick={() => setAddStopOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" /> Add Stop
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -169,7 +206,59 @@ export default function TripItinerary() {
           <p className="text-muted-foreground mb-4">Add your first destination to start building your itinerary.</p>
           <Button onClick={() => setAddStopOpen(true)}><Plus className="h-4 w-4 mr-2" /> Add First Stop</Button>
         </div>
+      ) : viewMode === "calendar" ? (
+        // -- Calendar View --
+        <div className="space-y-3">
+          <h2 className="text-base font-semibold text-muted-foreground">Calendar View &mdash; {calendarDays.length} days planned</h2>
+          {calendarDays.length === 0 ? (
+            <div className="p-8 text-center border border-dashed rounded-xl text-muted-foreground text-sm">
+              No days planned yet. Switch to List view to add days.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {calendarDays.map(day => {
+                const stop = stops.find(s => s.id === day.stopId);
+                return (
+                  <Card key={day.id} className="border-border/50">
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <p className="text-xs font-bold text-primary uppercase tracking-wider">
+                            {new Date(day.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+                          </p>
+                          <p className="text-sm font-semibold mt-0.5">
+                            Day {day.dayNumber} {day.theme && <span className="text-muted-foreground font-normal"> - {day.theme}</span>}
+                          </p>
+                          {stop?.destination && (
+                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                              <MapPin className="h-3 w-3" />{stop.destination.cityName}
+                            </p>
+                          )}
+                        </div>
+                        <Badge variant="secondary" className="text-xs">{day.activities?.length || 0} acts</Badge>
+                      </div>
+                      {day.activities && day.activities.length > 0 ? (
+                        <ul className="space-y-1 mt-2">
+                          {day.activities.map(act => (
+                            <li key={act.id} className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                              {act.activity?.title || "Custom activity"}
+                              {act.startTime && <span className="ml-auto text-[10px] opacity-60">{act.startTime}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-muted-foreground italic mt-1">No activities</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
       ) : (
+        // -- List View --
         <div className="space-y-4">
           {stops.map((stop, idx) => {
             const stopDays = itinerary.filter(d => d.stopId === stop.id);
@@ -189,6 +278,12 @@ export default function TripItinerary() {
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Move up" disabled={idx === 0} onClick={() => handleMoveStop(idx, "up")}>
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Move down" disabled={idx === stops.length - 1} onClick={() => handleMoveStop(idx, "down")}>
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </Button>
                       <Button variant="outline" size="sm" onClick={() => setAddDayStop(stop)}>
                         <Plus className="h-3 w-3 mr-1" /> Day
                       </Button>

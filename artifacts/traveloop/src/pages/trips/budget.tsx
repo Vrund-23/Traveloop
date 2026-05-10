@@ -111,7 +111,7 @@ export default function TripBudget() {
           <Card>
             <CardHeader><CardTitle className="text-base">Budget Overview</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-4 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
                 <div>
                   <p className="text-xs text-muted-foreground">Total Budget</p>
                   <p className="text-xl font-bold">${totalBudget.toLocaleString()}</p>
@@ -124,6 +124,10 @@ export default function TripBudget() {
                   <p className="text-xs text-muted-foreground">Remaining</p>
                   <p className={`text-xl font-bold ${remaining >= 0 ? "text-primary" : "text-destructive"}`}>${remaining.toLocaleString()}</p>
                 </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Avg / Day</p>
+                  <p className="text-xl font-bold text-violet-500">${(budget?.dailyAverage ?? 0).toFixed(0)}</p>
+                </div>
               </div>
               <div>
                 <div className="flex justify-between text-xs mb-1 text-muted-foreground">
@@ -134,6 +138,7 @@ export default function TripBudget() {
               </div>
             </CardContent>
           </Card>
+
 
           {/* Charts */}
           {expenses.length > 0 && (

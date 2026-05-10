@@ -40,6 +40,12 @@ export default function SharedTrip() {
     }
   };
 
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const shareText = (trip as any)?.title ? `Check out my trip: ${(trip as any).title}` : "Check out this trip on Traveloop!";
+  const handleShareTwitter = () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`, "_blank");
+  const handleShareWhatsApp = () => window.open(`https://wa.me/?text=${encodeURIComponent(shareText + " " + shareUrl)}`, "_blank");
+  const handleShareEmail = () => window.open(`mailto:?subject=${encodeURIComponent(shareText)}&body=${encodeURIComponent(shareUrl)}`, "_blank");
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-muted/30">
@@ -72,10 +78,19 @@ export default function SharedTrip() {
           <Link href="/" className="flex items-center gap-2 text-primary font-bold text-xl">
             <PlaneTakeoff className="h-5 w-5" /> Traveloop
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <Button variant="ghost" size="sm" onClick={handleShareTwitter} title="Share on X / Twitter" className="text-muted-foreground hover:text-foreground">
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.261 5.636 5.903-5.636zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleShareWhatsApp} title="Share on WhatsApp" className="text-muted-foreground hover:text-green-600">
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z M12 0C5.373 0 0 5.373 0 12c0 2.173.58 4.21 1.592 5.966L.057 24l6.233-1.635A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleShareEmail} title="Share via Email" className="text-muted-foreground hover:text-foreground">
+              <ExternalLink className="h-4 w-4" />
+            </Button>
             <Button variant="outline" size="sm" onClick={handleCopyLink}>
               {copied ? <Check className="h-4 w-4 mr-1" /> : <Copy className="h-4 w-4 mr-1" />}
-              {copied ? "Copied!" : "Share Link"}
+              {copied ? "Copied!" : "Copy Link"}
             </Button>
             <Button size="sm" onClick={handleCopyTrip} disabled={copyTrip.isPending}>
               {copyTrip.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
