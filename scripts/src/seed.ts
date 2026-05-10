@@ -1,0 +1,72 @@
+import { db, destinationsTable, activitiesTable } from "@workspace/db";
+import { sql } from "drizzle-orm";
+
+const destinations = [
+  { cityName: "Paris", countryName: "France", regionName: "Western Europe", popularityScore: "9.8", costIndex: "7.5", imageUrl: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800", description: "The City of Light, famous for the Eiffel Tower, world-class cuisine, art museums, and romantic ambiance.", bestSeason: "Spring & Fall" },
+  { cityName: "Tokyo", countryName: "Japan", regionName: "East Asia", popularityScore: "9.7", costIndex: "6.8", imageUrl: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800", description: "A city where ancient temples meet futuristic technology, offering unmatched culinary culture and urban energy.", bestSeason: "Spring & Autumn" },
+  { cityName: "New York", countryName: "United States", regionName: "North America", popularityScore: "9.6", costIndex: "8.5", imageUrl: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=800", description: "The city that never sleeps — iconic skyline, world-class museums, diverse neighborhoods, and infinite dining.", bestSeason: "Fall & Spring" },
+  { cityName: "Barcelona", countryName: "Spain", regionName: "Southern Europe", popularityScore: "9.4", costIndex: "6.0", imageUrl: "https://images.unsplash.com/photo-1539037116277-4db20889f2d4?w=800", description: "Gaudí's dreamlike architecture meets vibrant beach culture, tapas bars, and a buzzing nightlife scene.", bestSeason: "Spring & Summer" },
+  { cityName: "Bali", countryName: "Indonesia", regionName: "Southeast Asia", popularityScore: "9.3", costIndex: "3.5", imageUrl: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800", description: "Spiritual rice terraces, volcanic mountains, luxury resorts, and some of the world's most vibrant surf culture.", bestSeason: "May–October (Dry Season)" },
+  { cityName: "Rome", countryName: "Italy", regionName: "Southern Europe", popularityScore: "9.3", costIndex: "6.5", imageUrl: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800", description: "The Eternal City: an open-air museum where ancient ruins, Renaissance art, and incredible food coexist.", bestSeason: "Spring & Fall" },
+  { cityName: "Kyoto", countryName: "Japan", regionName: "East Asia", popularityScore: "9.2", costIndex: "6.2", imageUrl: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800", description: "Japan's cultural heart — 1,600 temples, traditional geisha districts, tea ceremonies, and stunning bamboo groves.", bestSeason: "Spring (Cherry Blossoms) & Fall" },
+  { cityName: "Santorini", countryName: "Greece", regionName: "Southern Europe", popularityScore: "9.2", costIndex: "7.0", imageUrl: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=800", description: "Whitewashed cliffside villages, blue-domed churches, volcanic beaches, and legendary Aegean sunsets.", bestSeason: "May–October" },
+  { cityName: "Marrakech", countryName: "Morocco", regionName: "North Africa", popularityScore: "8.9", costIndex: "3.0", imageUrl: "https://images.unsplash.com/photo-1539650116574-75c0c6d73f6e?w=800", description: "A sensory overload of spiced souks, ornate riads, mosaic architecture, and the legendary Djemaa el-Fna square.", bestSeason: "Spring & Fall" },
+  { cityName: "Dubai", countryName: "United Arab Emirates", regionName: "Middle East", popularityScore: "9.0", costIndex: "8.0", imageUrl: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800", description: "Futuristic skyline rising from the desert, world's tallest buildings, luxury malls, and artificial islands.", bestSeason: "November–March" },
+  { cityName: "Amsterdam", countryName: "Netherlands", regionName: "Western Europe", popularityScore: "9.1", costIndex: "7.0", imageUrl: "https://images.unsplash.com/photo-1559181567-c3190b95f77b?w=800", description: "A network of 165 canals, world-class museums, bicycle culture, and vibrant liberal spirit.", bestSeason: "Spring (Tulip season)" },
+  { cityName: "Machu Picchu", countryName: "Peru", regionName: "South America", popularityScore: "9.5", costIndex: "4.5", imageUrl: "https://images.unsplash.com/photo-1526392060635-9d6019884377?w=800", description: "The legendary Incan citadel set high in the Andes Mountains — a true wonder of the ancient world.", bestSeason: "May–September (Dry Season)" },
+  { cityName: "Maldives", countryName: "Maldives", regionName: "South Asia", popularityScore: "9.6", costIndex: "9.5", imageUrl: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=800", description: "Overwater bungalows, crystal-clear lagoons, vibrant coral reefs, and white powder sand beaches.", bestSeason: "November–April" },
+  { cityName: "Cape Town", countryName: "South Africa", regionName: "Sub-Saharan Africa", popularityScore: "9.0", costIndex: "4.5", imageUrl: "https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=800", description: "Table Mountain, world-class wineries, dramatic coastlines, and the most diverse urban culture in Africa.", bestSeason: "October–April" },
+  { cityName: "Lisbon", countryName: "Portugal", regionName: "Western Europe", popularityScore: "9.0", costIndex: "5.5", imageUrl: "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?w=800", description: "Pastel-colored trams climbing cobblestone hills, the soul of Fado music, and Atlantic ocean sunsets.", bestSeason: "Spring & Fall" },
+];
+
+const activities: { destinationIndex: number; title: string; category: string; description: string; estimatedCost: string; estimatedDurationMinutes: number; rating: string; imageUrl: string }[] = [
+  { destinationIndex: 0, title: "Eiffel Tower Visit", category: "historical", description: "Ascend the iconic iron lattice tower for panoramic views of Paris.", estimatedCost: "28", estimatedDurationMinutes: 180, rating: "4.7", imageUrl: "https://images.unsplash.com/photo-1543349689-9a4d426bee8e?w=400" },
+  { destinationIndex: 0, title: "Louvre Museum Tour", category: "historical", description: "Explore the world's largest art museum, home to the Mona Lisa and thousands of masterpieces.", estimatedCost: "22", estimatedDurationMinutes: 240, rating: "4.8", imageUrl: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=400" },
+  { destinationIndex: 0, title: "Seine River Dinner Cruise", category: "food", description: "Dine on classic French cuisine while gliding past illuminated Paris monuments.", estimatedCost: "95", estimatedDurationMinutes: 150, rating: "4.6", imageUrl: "https://images.unsplash.com/photo-1431274172761-fcdab704a519?w=400" },
+  { destinationIndex: 1, title: "Shibuya Crossing Experience", category: "adventure", description: "Stand at the world's busiest pedestrian crossing and feel the pulse of modern Tokyo.", estimatedCost: "0", estimatedDurationMinutes: 60, rating: "4.5", imageUrl: "https://images.unsplash.com/photo-1542051841857-5f90071e7989?w=400" },
+  { destinationIndex: 1, title: "Tsukiji Outer Market Food Walk", category: "food", description: "Sample fresh sushi, tamagoyaki, and street food at Tokyo's legendary fish market district.", estimatedCost: "35", estimatedDurationMinutes: 120, rating: "4.9", imageUrl: "https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?w=400" },
+  { destinationIndex: 1, title: "Senso-ji Temple at Dawn", category: "historical", description: "Visit Asakusa's ancient temple before the crowds arrive — a spiritual and photographic wonder.", estimatedCost: "0", estimatedDurationMinutes: 90, rating: "4.7", imageUrl: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=400" },
+  { destinationIndex: 2, title: "Central Park Cycling Tour", category: "nature", description: "Explore 840 acres of urban nature by bike — lakes, meadows, and skyline views all included.", estimatedCost: "45", estimatedDurationMinutes: 120, rating: "4.6", imageUrl: "https://images.unsplash.com/photo-1534430480872-3498386e7856?w=400" },
+  { destinationIndex: 2, title: "Brooklyn Street Food Tour", category: "food", description: "Navigate Williamsburg and DUMBO's hottest food spots with a local food expert guide.", estimatedCost: "75", estimatedDurationMinutes: 180, rating: "4.8", imageUrl: "https://images.unsplash.com/photo-1550850839-8dc894ed385a?w=400" },
+  { destinationIndex: 3, title: "Sagrada Família Guided Tour", category: "historical", description: "Marvel at Gaudí's unfinished masterpiece — its towers, nave, and stained-glass glory.", estimatedCost: "38", estimatedDurationMinutes: 120, rating: "4.9", imageUrl: "https://images.unsplash.com/photo-1539037116277-4db20889f2d4?w=400" },
+  { destinationIndex: 3, title: "La Boqueria Market Experience", category: "food", description: "Taste your way through Barcelona's most famous market: jamón, manchego, fresh fruit, and seafood.", estimatedCost: "25", estimatedDurationMinutes: 90, rating: "4.7", imageUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400" },
+  { destinationIndex: 4, title: "Ubud Bali Yoga Retreat", category: "adventure", description: "A full-day wellness experience in lush jungle surroundings — yoga, meditation, and organic cuisine.", estimatedCost: "65", estimatedDurationMinutes: 360, rating: "4.9", imageUrl: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400" },
+  { destinationIndex: 4, title: "Tegallalang Rice Terrace Trek", category: "nature", description: "Hike through UNESCO-listed tiered rice terraces at golden hour — breathtaking Balinese scenery.", estimatedCost: "15", estimatedDurationMinutes: 180, rating: "4.8", imageUrl: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=400" },
+  { destinationIndex: 5, title: "Colosseum Fast-Track Tour", category: "historical", description: "Skip the queues and enter the ancient arena where gladiators once fought for glory.", estimatedCost: "45", estimatedDurationMinutes: 150, rating: "4.8", imageUrl: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=400" },
+  { destinationIndex: 5, title: "Roman Food Market Tasting", category: "food", description: "Explore Campo de' Fiori and Testaccio markets — fresh pasta, cured meats, and artisan cheeses.", estimatedCost: "50", estimatedDurationMinutes: 180, rating: "4.7", imageUrl: "https://images.unsplash.com/photo-1498579150354-977475b7ea0b?w=400" },
+  { destinationIndex: 6, title: "Arashiyama Bamboo Grove Walk", category: "nature", description: "Walk through soaring bamboo stalks in one of Kyoto's most iconic and serene landscapes.", estimatedCost: "0", estimatedDurationMinutes: 90, rating: "4.8", imageUrl: "https://images.unsplash.com/photo-1480796927426-f609979314bd?w=400" },
+  { destinationIndex: 7, title: "Santorini Caldera Sailing", category: "adventure", description: "Sail around the volcanic caldera on a catamaran, swim in hot springs, and watch the sunset.", estimatedCost: "120", estimatedDurationMinutes: 300, rating: "4.9", imageUrl: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=400" },
+  { destinationIndex: 8, title: "Marrakech Souk Shopping Tour", category: "shopping", description: "Navigate the labyrinthine medina with a local guide — spices, carpets, lanterns, and leather.", estimatedCost: "30", estimatedDurationMinutes: 180, rating: "4.6", imageUrl: "https://images.unsplash.com/photo-1539650116574-75c0c6d73f6e?w=400" },
+  { destinationIndex: 9, title: "Burj Khalifa Observation Deck", category: "adventure", description: "Ascend the world's tallest building for jaw-dropping views across Dubai and the Arabian Gulf.", estimatedCost: "50", estimatedDurationMinutes: 120, rating: "4.7", imageUrl: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400" },
+  { destinationIndex: 10, title: "Amsterdam Canal Kayaking", category: "adventure", description: "Paddle through Amsterdam's historic waterways and see the city from a completely different angle.", estimatedCost: "40", estimatedDurationMinutes: 180, rating: "4.8", imageUrl: "https://images.unsplash.com/photo-1459679749680-18eb1eb37418?w=400" },
+  { destinationIndex: 11, title: "Machu Picchu Sunrise Trek", category: "adventure", description: "Rise before dawn to watch the sun illuminate the ancient Incan ruins — a once-in-a-lifetime experience.", estimatedCost: "85", estimatedDurationMinutes: 360, rating: "5.0", imageUrl: "https://images.unsplash.com/photo-1526392060635-9d6019884377?w=400" },
+  { destinationIndex: 12, title: "Maldives Snorkeling Safari", category: "adventure", description: "Drift through coral gardens teeming with manta rays, sea turtles, and vibrant reef fish.", estimatedCost: "75", estimatedDurationMinutes: 240, rating: "4.9", imageUrl: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400" },
+  { destinationIndex: 13, title: "Table Mountain Cable Car", category: "nature", description: "Ride the rotating cable car to the top of Cape Town's iconic flat-topped mountain.", estimatedCost: "28", estimatedDurationMinutes: 180, rating: "4.7", imageUrl: "https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=400" },
+  { destinationIndex: 14, title: "Lisbon Tram 28 Ride", category: "historical", description: "Hop on the iconic yellow tram through Alfama's narrow streets and tiled facades.", estimatedCost: "3", estimatedDurationMinutes: 60, rating: "4.5", imageUrl: "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?w=400" },
+];
+
+async function main() {
+  console.log("Seeding destinations...");
+  const insertedDests = await db.insert(destinationsTable).values(destinations).onConflictDoNothing().returning();
+  console.log(`Inserted ${insertedDests.length} destinations`);
+
+  if (insertedDests.length === 0) {
+    console.log("Destinations already seeded, skipping activities");
+    process.exit(0);
+  }
+
+  console.log("Seeding activities...");
+  const activityData = activities.map(a => ({
+    destinationId: insertedDests[a.destinationIndex]?.id ?? insertedDests[0].id,
+    title: a.title, category: a.category, description: a.description,
+    estimatedCost: a.estimatedCost, estimatedDurationMinutes: a.estimatedDurationMinutes,
+    rating: a.rating, imageUrl: a.imageUrl,
+  }));
+  const insertedActs = await db.insert(activitiesTable).values(activityData).onConflictDoNothing().returning();
+  console.log(`Inserted ${insertedActs.length} activities`);
+
+  console.log("Seed complete!");
+  process.exit(0);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

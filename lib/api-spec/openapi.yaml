@@ -3,20 +3,46 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Traveloop API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User profile
+  - name: trips
+    description: Trip management
+  - name: stops
+    description: Itinerary stops
+  - name: days
+    description: Itinerary days
+  - name: day-activities
+    description: Day activities
+  - name: destinations
+    description: Destination search
+  - name: activities
+    description: Activity search
+  - name: expenses
+    description: Budget and expenses
+  - name: checklist
+    description: Packing checklist
+  - name: notes
+    description: Trip notes
+  - name: sharing
+    description: Trip sharing
+  - name: admin
+    description: Admin analytics
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +50,1087 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── AUTH ──────────────────────────────────────────────
+  /v1/auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /v1/auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /v1/auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "204":
+          description: Logged out
+
+  /v1/auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ── USERS ─────────────────────────────────────────────
+  /v1/users/profile:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get user profile
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateUserProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfileUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /v1/users/password:
+    patch:
+      operationId: changePassword
+      tags: [users]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChangeInput"
+      responses:
+        "204":
+          description: Changed
+
+  /v1/users/saved-destinations:
+    get:
+      operationId: getSavedDestinations
+      tags: [users]
+      summary: Get saved destinations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Destination"
+
+  /v1/users/saved-destinations/{destinationId}:
+    post:
+      operationId: saveDestination
+      tags: [users]
+      summary: Save a destination
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Saved
+    delete:
+      operationId: unsaveDestination
+      tags: [users]
+      summary: Unsave a destination
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  # ── TRIPS ─────────────────────────────────────────────
+  /v1/trips:
+    get:
+      operationId: listTrips
+      tags: [trips]
+      summary: List user's trips
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripsListResponse"
+    post:
+      operationId: createTrip
+      tags: [trips]
+      summary: Create a trip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TripInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trip"
+
+  /v1/trips/{tripId}:
+    get:
+      operationId: getTrip
+      tags: [trips]
+      summary: Get a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripDetail"
+    patch:
+      operationId: updateTrip
+      tags: [trips]
+      summary: Update a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TripUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trip"
+    delete:
+      operationId: deleteTrip
+      tags: [trips]
+      summary: Delete a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /v1/trips/{tripId}/duplicate:
+    post:
+      operationId: duplicateTrip
+      tags: [trips]
+      summary: Duplicate a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trip"
+
+  /v1/trips/{tripId}/summary:
+    get:
+      operationId: getTripSummary
+      tags: [trips]
+      summary: Get trip summary stats
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripSummary"
+
+  /v1/dashboard:
+    get:
+      operationId: getDashboard
+      tags: [trips]
+      summary: Get dashboard data (upcoming trips, stats, recent activity)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardData"
+
+  # ── STOPS ─────────────────────────────────────────────
+  /v1/trips/{tripId}/stops:
+    get:
+      operationId: listStops
+      tags: [stops]
+      summary: List itinerary stops for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stop"
+    post:
+      operationId: createStop
+      tags: [stops]
+      summary: Add a stop to a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StopInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stop"
+
+  /v1/trips/{tripId}/stops/reorder:
+    patch:
+      operationId: reorderStops
+      tags: [stops]
+      summary: Reorder stops
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StopReorderInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stop"
+
+  /v1/stops/{stopId}:
+    patch:
+      operationId: updateStop
+      tags: [stops]
+      summary: Update a stop
+      parameters:
+        - name: stopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StopUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stop"
+    delete:
+      operationId: deleteStop
+      tags: [stops]
+      summary: Delete a stop
+      parameters:
+        - name: stopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── ITINERARY DAYS ───────────────────────────────────
+  /v1/trips/{tripId}/itinerary:
+    get:
+      operationId: getItinerary
+      tags: [days]
+      summary: Get full itinerary for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ItineraryDay"
+
+  /v1/days:
+    post:
+      operationId: createDay
+      tags: [days]
+      summary: Create an itinerary day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DayInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItineraryDay"
+
+  /v1/days/{dayId}:
+    patch:
+      operationId: updateDay
+      tags: [days]
+      summary: Update an itinerary day
+      parameters:
+        - name: dayId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DayUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItineraryDay"
+
+  # ── DAY ACTIVITIES ────────────────────────────────────
+  /v1/day-activities:
+    post:
+      operationId: addDayActivity
+      tags: [day-activities]
+      summary: Add an activity to a day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DayActivityInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayActivity"
+
+  /v1/day-activities/{id}:
+    patch:
+      operationId: updateDayActivity
+      tags: [day-activities]
+      summary: Update a day activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DayActivityUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DayActivity"
+    delete:
+      operationId: deleteDayActivity
+      tags: [day-activities]
+      summary: Delete a day activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── DESTINATIONS ──────────────────────────────────────
+  /v1/destinations/search:
+    get:
+      operationId: searchDestinations
+      tags: [destinations]
+      summary: Search destinations
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: country
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Destination"
+
+  /v1/destinations/trending:
+    get:
+      operationId: getTrendingDestinations
+      tags: [destinations]
+      summary: Get trending destinations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Destination"
+
+  /v1/destinations/{id}:
+    get:
+      operationId: getDestination
+      tags: [destinations]
+      summary: Get destination details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Destination"
+
+  # ── ACTIVITIES ────────────────────────────────────────
+  /v1/activities/search:
+    get:
+      operationId: searchActivities
+      tags: [activities]
+      summary: Search activities
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: destinationId
+          in: query
+          schema:
+            type: integer
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+
+  /v1/activities/{id}:
+    get:
+      operationId: getActivity
+      tags: [activities]
+      summary: Get activity details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+
+  # ── EXPENSES ──────────────────────────────────────────
+  /v1/trips/{tripId}/expenses:
+    get:
+      operationId: listExpenses
+      tags: [expenses]
+      summary: List expenses for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+    post:
+      operationId: createExpense
+      tags: [expenses]
+      summary: Add an expense
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+
+  /v1/trips/{tripId}/budget:
+    get:
+      operationId: getBudget
+      tags: [expenses]
+      summary: Get budget summary for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetSummary"
+
+  /v1/expenses/{expenseId}:
+    patch:
+      operationId: updateExpense
+      tags: [expenses]
+      summary: Update an expense
+      parameters:
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+    delete:
+      operationId: deleteExpense
+      tags: [expenses]
+      summary: Delete an expense
+      parameters:
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── CHECKLIST ─────────────────────────────────────────
+  /v1/trips/{tripId}/checklist:
+    get:
+      operationId: listChecklistItems
+      tags: [checklist]
+      summary: List checklist items for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChecklistItem"
+    post:
+      operationId: createChecklistItem
+      tags: [checklist]
+      summary: Add a checklist item
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChecklistItemInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChecklistItem"
+
+  /v1/trips/{tripId}/checklist/reset:
+    post:
+      operationId: resetChecklist
+      tags: [checklist]
+      summary: Reset all checklist items to unpacked
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Reset
+
+  /v1/checklist/{itemId}:
+    patch:
+      operationId: updateChecklistItem
+      tags: [checklist]
+      summary: Update a checklist item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChecklistItemUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChecklistItem"
+    delete:
+      operationId: deleteChecklistItem
+      tags: [checklist]
+      summary: Delete a checklist item
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── NOTES ─────────────────────────────────────────────
+  /v1/trips/{tripId}/notes:
+    get:
+      operationId: listNotes
+      tags: [notes]
+      summary: List notes for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Note"
+    post:
+      operationId: createNote
+      tags: [notes]
+      summary: Create a note
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+
+  /v1/notes/{noteId}:
+    patch:
+      operationId: updateNote
+      tags: [notes]
+      summary: Update a note
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+    delete:
+      operationId: deleteNote
+      tags: [notes]
+      summary: Delete a note
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── SHARING ───────────────────────────────────────────
+  /v1/trips/{tripId}/share:
+    post:
+      operationId: shareTrip
+      tags: [sharing]
+      summary: Create a share link for a trip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SharedTrip"
+
+  /v1/shared/{token}:
+    get:
+      operationId: getSharedTrip
+      tags: [sharing]
+      summary: Get a publicly shared trip
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripDetail"
+
+  /v1/shared/{token}/copy:
+    post:
+      operationId: copySharedTrip
+      tags: [sharing]
+      summary: Copy a shared trip into your account
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Trip"
+
+  # ── ADMIN ─────────────────────────────────────────────
+  /v1/admin/analytics:
+    get:
+      operationId: getAdminAnalytics
+      tags: [admin]
+      summary: Get platform analytics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnalytics"
+
+  /v1/admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List all users
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /v1/admin/destinations/top:
+    get:
+      operationId: getTopDestinations
+      tags: [admin]
+      summary: Get top destinations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Destination"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +1138,734 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ── AUTH SCHEMAS ──────────────────────────────────────
+    SignupInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    RefreshInput:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [accessToken, refreshToken, user]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    # ── USER SCHEMAS ──────────────────────────────────────
+    User:
+      type: object
+      required: [id, name, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        avatarUrl:
+          type: ["string", "null"]
+        preferredCurrency:
+          type: ["string", "null"]
+        preferredLanguage:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    UserProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        avatarUrl:
+          type: string
+        preferredCurrency:
+          type: string
+        preferredLanguage:
+          type: string
+
+    PasswordChangeInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+
+    # ── TRIP SCHEMAS ──────────────────────────────────────
+    Trip:
+      type: object
+      required: [id, title, status, privacy, startDate, endDate, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        travelerCount:
+          type: integer
+        budgetMin:
+          type: ["number", "null"]
+        budgetMax:
+          type: ["number", "null"]
+        estimatedBudget:
+          type: ["number", "null"]
+        actualSpent:
+          type: ["number", "null"]
+        coverImageUrl:
+          type: ["string", "null"]
+        travelType:
+          type: ["string", "null"]
+        status:
+          type: string
+        privacy:
+          type: string
+        slug:
+          type: ["string", "null"]
+        stopCount:
+          type: integer
+        createdAt:
+          type: string
+
+    TripDetail:
+      type: object
+      required: [id, title, status, privacy, startDate, endDate, createdAt, stops]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        startDate:
+          type: string
+        endDate:
+          type: string
+        travelerCount:
+          type: integer
+        budgetMin:
+          type: ["number", "null"]
+        budgetMax:
+          type: ["number", "null"]
+        estimatedBudget:
+          type: ["number", "null"]
+        actualSpent:
+          type: ["number", "null"]
+        coverImageUrl:
+          type: ["string", "null"]
+        travelType:
+          type: ["string", "null"]
+        status:
+          type: string
+        privacy:
+          type: string
+        slug:
+          type: ["string", "null"]
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/Stop"
+        createdAt:
+          type: string
+
+    TripsListResponse:
+      type: object
+      required: [trips, total, page, limit]
+      properties:
+        trips:
+          type: array
+          items:
+            $ref: "#/components/schemas/Trip"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    TripInput:
+      type: object
+      required: [title, startDate, endDate]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        travelerCount:
+          type: integer
+        budgetMin:
+          type: number
+        budgetMax:
+          type: number
+        travelType:
+          type: string
+        privacy:
+          type: string
+        coverImageUrl:
+          type: string
+        currency:
+          type: string
+
+    TripUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        travelerCount:
+          type: integer
+        budgetMin:
+          type: number
+        budgetMax:
+          type: number
+        estimatedBudget:
+          type: number
+        travelType:
+          type: string
+        status:
+          type: string
+        privacy:
+          type: string
+        coverImageUrl:
+          type: string
+
+    TripSummary:
+      type: object
+      required: [tripId, totalDays, totalCities, totalActivities, totalSpent, estimatedBudget, budgetUsedPercent, checklistTotal, checklistPacked]
+      properties:
+        tripId:
+          type: integer
+        totalDays:
+          type: integer
+        totalCities:
+          type: integer
+        totalActivities:
+          type: integer
+        totalSpent:
+          type: number
+        estimatedBudget:
+          type: number
+        budgetUsedPercent:
+          type: number
+        checklistTotal:
+          type: integer
+        checklistPacked:
+          type: integer
+
+    DashboardData:
+      type: object
+      required: [upcomingTrips, recentTrips, totalTrips, totalDestinations, totalSpent, trendingDestinations]
+      properties:
+        upcomingTrips:
+          type: array
+          items:
+            $ref: "#/components/schemas/Trip"
+        recentTrips:
+          type: array
+          items:
+            $ref: "#/components/schemas/Trip"
+        totalTrips:
+          type: integer
+        totalDestinations:
+          type: integer
+        totalSpent:
+          type: number
+        trendingDestinations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Destination"
+
+    # ── STOP SCHEMAS ──────────────────────────────────────
+    Stop:
+      type: object
+      required: [id, tripId, stopOrder, arrivalDate, departureDate, createdAt]
+      properties:
+        id:
+          type: integer
+        tripId:
+          type: integer
+        destinationId:
+          type: ["integer", "null"]
+        stopOrder:
+          type: integer
+        arrivalDate:
+          type: string
+        departureDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+        destination:
+          $ref: "#/components/schemas/Destination"
+        createdAt:
+          type: string
+
+    StopInput:
+      type: object
+      required: [arrivalDate, departureDate]
+      properties:
+        destinationId:
+          type: integer
+        arrivalDate:
+          type: string
+        departureDate:
+          type: string
+        notes:
+          type: string
+
+    StopUpdate:
+      type: object
+      properties:
+        destinationId:
+          type: integer
+        arrivalDate:
+          type: string
+        departureDate:
+          type: string
+        notes:
+          type: string
+
+    StopReorderInput:
+      type: object
+      required: [stopIds]
+      properties:
+        stopIds:
+          type: array
+          items:
+            type: integer
+
+    # ── ITINERARY DAY SCHEMAS ─────────────────────────────
+    ItineraryDay:
+      type: object
+      required: [id, tripId, dayNumber, date, createdAt]
+      properties:
+        id:
+          type: integer
+        tripId:
+          type: integer
+        stopId:
+          type: ["integer", "null"]
+        dayNumber:
+          type: integer
+        date:
+          type: string
+        theme:
+          type: ["string", "null"]
+        summary:
+          type: ["string", "null"]
+        activities:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayActivity"
+        createdAt:
+          type: string
+
+    DayInput:
+      type: object
+      required: [tripId, dayNumber, date]
+      properties:
+        tripId:
+          type: integer
+        stopId:
+          type: integer
+        dayNumber:
+          type: integer
+        date:
+          type: string
+        theme:
+          type: string
+        summary:
+          type: string
+
+    DayUpdate:
+      type: object
+      properties:
+        theme:
+          type: string
+        summary:
+          type: string
+
+    # ── DAY ACTIVITY SCHEMAS ──────────────────────────────
+    DayActivity:
+      type: object
+      required: [id, itineraryDayId, sortOrder, createdAt]
+      properties:
+        id:
+          type: integer
+        itineraryDayId:
+          type: integer
+        activityId:
+          type: ["integer", "null"]
+        startTime:
+          type: ["string", "null"]
+        endTime:
+          type: ["string", "null"]
+        customNotes:
+          type: ["string", "null"]
+        customCost:
+          type: ["number", "null"]
+        sortOrder:
+          type: integer
+        activity:
+          $ref: "#/components/schemas/Activity"
+        createdAt:
+          type: string
+
+    DayActivityInput:
+      type: object
+      required: [itineraryDayId, sortOrder]
+      properties:
+        itineraryDayId:
+          type: integer
+        activityId:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+        customNotes:
+          type: string
+        customCost:
+          type: number
+        sortOrder:
+          type: integer
+
+    DayActivityUpdate:
+      type: object
+      properties:
+        startTime:
+          type: string
+        endTime:
+          type: string
+        customNotes:
+          type: string
+        customCost:
+          type: number
+        sortOrder:
+          type: integer
+
+    # ── DESTINATION SCHEMAS ───────────────────────────────
+    Destination:
+      type: object
+      required: [id, cityName, countryName]
+      properties:
+        id:
+          type: integer
+        cityName:
+          type: string
+        countryName:
+          type: string
+        regionName:
+          type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        popularityScore:
+          type: ["number", "null"]
+        costIndex:
+          type: ["number", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        bestSeason:
+          type: ["string", "null"]
+        isSaved:
+          type: boolean
+
+    # ── ACTIVITY SCHEMAS ──────────────────────────────────
+    Activity:
+      type: object
+      required: [id, title, category]
+      properties:
+        id:
+          type: integer
+        destinationId:
+          type: ["integer", "null"]
+        title:
+          type: string
+        category:
+          type: string
+        description:
+          type: ["string", "null"]
+        estimatedCost:
+          type: ["number", "null"]
+        estimatedDurationMinutes:
+          type: ["integer", "null"]
+        rating:
+          type: ["number", "null"]
+        imageUrl:
+          type: ["string", "null"]
+
+    # ── EXPENSE SCHEMAS ───────────────────────────────────
+    Expense:
+      type: object
+      required: [id, tripId, category, amount, currency, expenseDate, createdAt]
+      properties:
+        id:
+          type: integer
+        tripId:
+          type: integer
+        category:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        expenseDate:
+          type: string
+        note:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ExpenseInput:
+      type: object
+      required: [category, amount, currency, expenseDate]
+      properties:
+        category:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        expenseDate:
+          type: string
+        note:
+          type: string
+
+    ExpenseUpdate:
+      type: object
+      properties:
+        category:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        expenseDate:
+          type: string
+        note:
+          type: string
+
+    BudgetSummary:
+      type: object
+      required: [tripId, totalBudget, totalSpent, remainingBudget, byCategory, dailyAverage]
+      properties:
+        tripId:
+          type: integer
+        totalBudget:
+          type: number
+        totalSpent:
+          type: number
+        remainingBudget:
+          type: number
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/BudgetCategory"
+        dailyAverage:
+          type: number
+        overBudget:
+          type: boolean
+
+    BudgetCategory:
+      type: object
+      required: [category, amount, percentage]
+      properties:
+        category:
+          type: string
+        amount:
+          type: number
+        percentage:
+          type: number
+
+    # ── CHECKLIST SCHEMAS ─────────────────────────────────
+    ChecklistItem:
+      type: object
+      required: [id, tripId, itemName, category, isPacked, createdAt]
+      properties:
+        id:
+          type: integer
+        tripId:
+          type: integer
+        category:
+          type: string
+        itemName:
+          type: string
+        isPacked:
+          type: boolean
+        suggestedByAi:
+          type: boolean
+        createdAt:
+          type: string
+
+    ChecklistItemInput:
+      type: object
+      required: [itemName, category]
+      properties:
+        itemName:
+          type: string
+          minLength: 1
+        category:
+          type: string
+
+    ChecklistItemUpdate:
+      type: object
+      properties:
+        itemName:
+          type: string
+        category:
+          type: string
+        isPacked:
+          type: boolean
+
+    # ── NOTE SCHEMAS ──────────────────────────────────────
+    Note:
+      type: object
+      required: [id, tripId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        tripId:
+          type: integer
+        stopId:
+          type: ["integer", "null"]
+        itineraryDayId:
+          type: ["integer", "null"]
+        content:
+          type: string
+        attachmentUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    NoteInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        stopId:
+          type: integer
+        itineraryDayId:
+          type: integer
+        attachmentUrl:
+          type: string
+
+    NoteUpdate:
+      type: object
+      properties:
+        content:
+          type: string
+        attachmentUrl:
+          type: string
+
+    # ── SHARING SCHEMAS ───────────────────────────────────
+    ShareInput:
+      type: object
+      properties:
+        isPublic:
+          type: boolean
+        allowCopy:
+          type: boolean
+
+    SharedTrip:
+      type: object
+      required: [id, tripId, publicToken, isPublic, allowCopy, createdAt]
+      properties:
+        id:
+          type: integer
+        tripId:
+          type: integer
+        publicToken:
+          type: string
+        isPublic:
+          type: boolean
+        allowCopy:
+          type: boolean
+        createdAt:
+          type: string
+
+    # ── ADMIN SCHEMAS ─────────────────────────────────────
+    AdminAnalytics:
+      type: object
+      required: [totalUsers, totalTrips, activeUsersThisMonth, topDestinations, tripsByStatus, recentSignups]
+      properties:
+        totalUsers:
+          type: integer
+        totalTrips:
+          type: integer
+        activeUsersThisMonth:
+          type: integer
+        topDestinations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Destination"
+        tripsByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        recentSignups:
+          type: integer
+
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer

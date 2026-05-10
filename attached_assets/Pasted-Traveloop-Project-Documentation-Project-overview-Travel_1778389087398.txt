@@ -1,0 +1,1417 @@
+Traveloop Project Documentation
+Project overview
+Traveloop is an AI-powered personalized travel planning platform designed to help users create, manage, optimize, visualize, and share multi-city travel itineraries from a single modern web application. The core vision is to make trip planning as exciting and structured as the journey itself by combining itinerary creation, activity discovery, budget estimation, collaboration, and public sharing into one end-to-end system.
+​
+
+The uploaded project brief defines Traveloop as a personalized, intelligent, and collaborative travel planning solution that must support trip creation, stop management, travel duration planning, city and activity exploration, automated cost estimation, itinerary visualization, and sharing of travel plans. The same brief also emphasizes that the implementation should be responsive, user-centric, and backed by a well-designed relational database for handling user trips, stops, activities, and estimated expenses.
+​
+
+This documentation expands the PDF requirements into a full production-oriented technical specification. It keeps every required feature from the brief, strengthens the backend and database design, and aligns the solution with the additional mandatory expectations: use PostgreSQL or MySQL, use real-time or dynamic data sources instead of static JSON, build a clean responsive UI, validate user input robustly, provide intuitive navigation, and use version control collaboratively across the team.
+​
+
+Problem statement
+Travel planning is fragmented across note apps, map tools, booking sites, spreadsheets, and chats. Users often struggle to organize multi-city trips, estimate budgets accurately, compare destinations, keep day-wise plans updated, maintain packing lists, remember notes, and share itineraries with friends in a structured format.
+
+Traveloop solves this problem by offering a centralized platform where a user can:
+
+Create customized multi-city itineraries.
+
+Assign travel dates, destinations, and activities.
+
+Discover cities and activities through dynamic search.
+
+Receive cost breakdowns and visual trip planning support.
+
+Track trip budgets and packing progress.
+
+Save notes and reminders per trip or day.
+
+Share trip plans publicly or collaboratively.
+​
+
+The platform must also demonstrate proper relational data modeling, dynamic interfaces tailored to a user’s trip flow, and secure handling of user accounts and personal travel data.
+​
+
+Objectives
+The system should fulfill the following project objectives:
+
+Provide a complete end-to-end trip planning workflow from signup to public itinerary sharing.
+​
+
+Support personalized multi-city itinerary creation with structured stop and activity management.
+​
+
+Help users make cost-aware travel decisions through budget estimation and expense visualization.
+​
+
+Offer discovery tools for destinations and activities using dynamic external or internally refreshed data sources.
+
+Enable journaling, checklist management, and user profile customization.
+​
+
+Deliver a scalable, production-ready architecture suitable for hackathons, internships, portfolio demonstrations, or MVP deployment.
+
+Functional scope
+The PDF identifies the following major product modules, all of which must be included in the final solution: authentication, dashboard, trip creation, trip list management, itinerary building, itinerary viewing, city search, activity search, budget breakdown, packing checklist, public itinerary sharing, profile settings, trip notes, and optional admin analytics.
+​
+
+To turn the brief into a stronger full-stack system, the final implementation should treat these not as isolated screens but as connected functional domains: authentication and user identity, trip lifecycle management, itinerary planning, destination discovery, activity planning, budgeting, collaboration/sharing, personal organization tools, and administrative monitoring.
+
+Recommended tech stack
+The stack below is selected to satisfy the brief, the requirement for a strong backend and database design, and the modern SaaS-style experience requested by the user.
+
+Frontend
+Next.js with React and TypeScript.
+
+Tailwind CSS for design system implementation.
+
+Shadcn UI for accessible, reusable UI primitives.
+
+Framer Motion for meaningful transitions and micro-interactions.
+
+TanStack Query for server-state fetching, caching, mutation handling, and background refresh.
+
+Zustand for lightweight client state such as filters, modals, local planner state, and optimistic UI.
+
+React Hook Form with Zod for strongly validated forms.
+
+Axios for API communication.
+
+Recharts for budget charts and analytics visualizations.
+
+Socket.IO client for live collaboration and itinerary update streaming.
+
+Leaflet or Google Maps JavaScript API for map rendering and route visualization.
+
+Backend
+Node.js with Express.js.
+
+TypeScript on the backend for end-to-end consistency.
+
+REST API architecture with modular route grouping.
+
+MVC plus service/repository pattern for maintainability.
+
+JWT-based authentication with refresh-token support.
+
+bcrypt for password hashing.
+
+Role-based access control for user and admin authorization.
+
+Socket.IO for real-time collaborative itinerary changes and notifications.
+
+Nodemailer or a transactional email provider for password reset and trip reminders.
+
+Multer for handling uploads before sending media to Cloudinary.
+
+Database
+PostgreSQL as the primary database. PostgreSQL is the best fit because the brief explicitly asks for a relational database, and the domain includes strongly related entities such as users, trips, itinerary days, stops, activities, expenses, checklists, and notes.
+​
+
+Prisma ORM for schema definition, migrations, relational querying, and type-safe data access.
+
+Redis optional for rate limiting, caching, session-related token blacklisting, and real-time notification queues.
+
+Dynamic and external data sources
+Because the project must avoid static JSON as the final data source, the application should use dynamic APIs and database-backed records for live functionality. Recommended sources include:
+
+GeoDB Cities API or Teleport API for city metadata, country, population, and travel relevance.
+
+OpenWeather API for weather previews on upcoming trips.
+
+Google Places API, Foursquare API, or TripAdvisor-like activity sources where available for activities and place search.
+
+Exchange-rate API for currency conversion.
+
+Internal PostgreSQL tables for persistent user-generated trips, activities, expenses, notes, and collaboration records.
+
+Deployment and DevOps
+Vercel for frontend deployment.
+
+Render, Railway, or AWS EC2/ECS for backend deployment.
+
+PostgreSQL on Neon, Supabase Postgres, Railway, or managed cloud database.
+
+Cloudinary for itinerary cover images, notes images, and profile avatars.
+
+Docker and Docker Compose for local development consistency.
+
+GitHub Actions for CI pipeline including linting, tests, and build verification.
+
+Why PostgreSQL is mandatory here
+The brief explicitly requires proper use of a relational database to store and retrieve complex travel data such as user-specific itineraries, stops, activities, and estimated expenses.
+​
+
+For that reason, PostgreSQL should be treated as mandatory in the final solution because it provides:
+
+Strong relational integrity through foreign keys.
+
+Clean modeling for one-to-many and many-to-many travel relationships.
+
+Transaction support for itinerary edits and collaborative updates.
+
+JSON support when some flexible activity metadata is needed.
+
+Better long-term scalability for analytics and reporting than a static or loosely structured approach.
+
+If the team prefers MySQL, it is still valid because the problem asks for PostgreSQL or MySQL. However, PostgreSQL remains the stronger recommendation for advanced querying, analytics, and future expansion.
+
+Core user roles
+1. Guest user
+A guest can view the landing page, explore limited public itineraries, inspect shared trips, and decide to register.
+
+2. Registered user
+A registered user can create and manage trips, build itineraries, search cities and activities, track budgets, maintain notes and checklists, edit profile settings, and share trips publicly or with collaborators.
+
+3. Admin user
+An admin can access platform analytics, monitor adoption, review active users, view top destinations and activities, and perform limited platform management tasks.
+​
+
+Detailed feature documentation
+1. Authentication system
+The PDF includes login/signup as the application entry point with email, password, login button, signup link, forgot password, and validation.
+​
+
+The final authentication system should include:
+
+User signup with name, email, password, and optional avatar.
+
+User login with email and password.
+
+Forgot password flow via secure token email link.
+
+Reset password screen.
+
+JWT access token and refresh token mechanism.
+
+Persistent login session with secure refresh handling.
+
+Logout from current device and optional logout from all sessions.
+
+Password hashing using bcrypt.
+
+Email format validation and duplicate-account prevention.
+
+Route protection for authenticated pages.
+
+Role-based middleware for admin-only access.
+
+Optional OAuth login for Google, if time permits.
+
+Validation requirements
+
+Enforce strong passwords.
+
+Sanitize all fields.
+
+Validate email format using Zod and backend validation.
+
+Prevent brute-force login attempts through rate limiting.
+
+Return clear but safe error messages.
+
+UI requirements
+
+Animated auth card.
+
+Password visibility toggle.
+
+Inline validation errors.
+
+Mobile-friendly layout.
+
+Consistent spacing, menu placement, and theme continuity.
+
+2. Landing page
+The user also wants the project to feel like a modern SaaS travel platform. Therefore, the landing page should go beyond a simple hero section and present Traveloop as a polished product.
+
+Required sections
+
+Hero section with headline, short value proposition, and strong call-to-action.
+
+Travel-themed background visuals such as map patterns, destination images, or animated globe.
+
+Features overview.
+
+Popular destination highlights.
+
+Testimonials or sample traveler quotes.
+
+Public itinerary showcase.
+
+Footer with navigation, social links, legal links, and contact details.
+
+Functional purpose
+
+Explain what Traveloop does.
+
+Drive signup or demo exploration.
+
+Demonstrate trust and polish.
+
+Introduce major modules such as planning, budgeting, and sharing.
+
+3. Dashboard / home screen
+The PDF describes this as the central hub with upcoming trips, popular cities, quick actions, recent trips, recommended destinations, and budget highlights.
+​
+
+Detailed functionality
+
+Personalized greeting.
+
+Upcoming trip cards with countdown.
+
+Recently viewed or edited itineraries.
+
+Budget overview snapshot.
+
+Recommended destinations based on saved preferences, seasonality, or search history.
+
+Quick action buttons such as Create New Trip, Continue Planning, Explore Cities.
+
+Notifications panel for reminders and budget alerts.
+
+Optional weather widget for near-term destinations.
+
+Design requirements
+
+Sidebar navigation on desktop.
+
+Bottom navigation or collapsible menu on mobile.
+
+Top search bar and filter controls.
+
+Card-based layout with responsive stacking.
+
+4. Create trip module
+The PDF specifies trip name, start and end dates, description, optional cover upload, and save action.
+​
+
+The final create-trip module should include:
+
+Trip name.
+
+Description.
+
+Start date and end date.
+
+Traveler count.
+
+Budget range.
+
+Preferred currency.
+
+Travel type: adventure, family, solo, luxury, backpacking, business, honeymoon.
+
+Cover image upload.
+
+Privacy setting: private, shared, or public.
+
+Save as draft.
+
+Auto-generated trip slug or ID.
+
+Dynamic trip duration calculation.
+
+Suggested next step after creation, such as “Add your first city”.
+
+Validation rules
+
+End date cannot be before start date.
+
+Traveler count must be at least 1.
+
+Budget cannot be negative.
+
+File upload must validate type and size.
+
+5. My trips screen
+The brief defines a trip list with cards showing name, date range, destination count, and edit/view/delete actions.
+​
+
+The final module should provide:
+
+Grid view and list view.
+
+Search by trip name or destination.
+
+Filter by status: draft, planned, active, completed, archived.
+
+Sort by latest updated, upcoming, highest budget, recently created.
+
+Pagination or infinite scroll.
+
+Duplicate trip action.
+
+Soft delete with recovery window.
+
+Quick progress indicator showing how complete the itinerary is.
+
+Trip card data
+
+Cover image.
+
+Title.
+
+Date range.
+
+Number of destinations.
+
+Estimated total budget.
+
+Collaborator count.
+
+Completion progress.
+
+6. Itinerary builder
+This is one of the most important modules in the PDF. It must allow users to add cities, assign dates, add activities, and reorder trip stops interactively.
+​
+
+Detailed functionality
+
+Add one or more cities/stops to a trip.
+
+Assign arrival and departure dates for each stop.
+
+Reorder stops using drag-and-drop.
+
+Auto-adjust neighboring dates if enabled.
+
+Add day-wise activities under each stop.
+
+Add travel notes, hotel notes, and local reminders.
+
+Mark free time blocks.
+
+Detect overlapping dates or invalid sequences.
+
+Show travel flow between stops.
+
+Provide calendar view and timeline view.
+
+Save incremental changes automatically.
+
+Advanced version
+
+Route suggestions between cities.
+
+Estimated travel duration between stops.
+
+Smart rearrangement suggestion for lower cost or reduced travel time.
+
+Live collaboration so multiple users can update the same itinerary.
+
+7. Itinerary view screen
+The PDF asks for a visual representation of the completed trip itinerary with day-wise layout, city headers, activity blocks, time, cost, and calendar/list toggles.
+​
+
+Detailed functionality
+
+Timeline view.
+
+Calendar view.
+
+City-grouped itinerary view.
+
+Day-wise activity blocks.
+
+Time and cost labels per activity.
+
+Summary of total travel days and cities covered.
+
+Printable or export-friendly itinerary format.
+
+Public-read mode for shared links.
+
+8. City search and discovery
+The PDF requires search for cities with country, cost index, popularity, Add to Trip, and filtering.
+​
+
+Detailed functionality
+
+Search by city name, country, or region.
+
+Filter by country or continent.
+
+Show travel cost index.
+
+Show popularity or trending score.
+
+Show destination images.
+
+Show best season or weather summary.
+
+Show short destination description.
+
+Add directly to trip.
+
+Save destination to favorites.
+
+Dynamic data expectation
+This module should be powered by API-based city data and not a static hardcoded JSON file, except perhaps during early prototype setup. Final submitted implementation should fetch live or database-refreshed data.
+
+9. Activity search system
+The PDF requires category filters, cost, duration, quick description, images, and add/remove actions.
+​
+
+Detailed functionality
+
+Search activities by keyword and city.
+
+Filter by category: adventure, food, historical, beaches, nightlife, shopping, nature.
+
+Show average price or estimated cost.
+
+Show expected duration.
+
+Show ratings or popularity.
+
+Add to itinerary day/stop.
+
+Remove from itinerary.
+
+Favorite an activity.
+
+Suggest similar activities.
+
+Support AI-generated personalized recommendations based on trip type and budget.
+
+10. Budget and expense tracker
+The PDF explicitly asks for cost breakdowns by transport, stay, activities, and meals, with pie/bar charts, average cost per day, and over-budget alerts.
+​
+
+Detailed functionality
+
+Automatic initial budget estimation based on cities, trip duration, travel type, and activity choices.
+
+Budget categories: transport, stay, food, activities, shopping, miscellaneous.
+
+Manual expense entry.
+
+Daily expense tracking.
+
+Per-city budget breakdown.
+
+Over-budget alerts.
+
+Budget vs actual comparison.
+
+Currency conversion support.
+
+Average cost per day.
+
+Visual charts and progress bars.
+
+Analytics outputs
+
+Pie chart for category distribution.
+
+Bar chart for daily or city-wise spending.
+
+Trend chart for budget progression.
+
+Remaining budget indicator.
+
+11. Packing checklist
+The PDF describes a reusable checklist with add/remove item, mark packed, categories such as clothing, documents, electronics, and reset functionality.
+​
+
+Detailed functionality
+
+Add custom checklist items.
+
+Remove checklist items.
+
+Mark packed/unpacked.
+
+Categorize by type.
+
+Reset checklist for a new trip or duplicated plan.
+
+Save reusable templates.
+
+Smart suggestions based on destination, weather, or trip type.
+
+12. Shared/public itinerary view
+The PDF requires public URL, itinerary summary, Copy Trip button, social sharing, and read-only access.
+​
+
+Detailed functionality
+
+Generate secure shareable link.
+
+Public read-only trip page.
+
+Copy trip into own account.
+
+Social sharing buttons.
+
+QR code generation.
+
+Privacy setting with revoke-sharing option.
+
+Optional collaborator invite by email.
+
+13. User profile and settings
+The PDF includes editable name, photo, email, language preference, delete account, and saved destinations.
+​
+
+Detailed functionality
+
+Edit personal profile.
+
+Upload avatar.
+
+Change password.
+
+Set preferred language.
+
+Set preferred currency.
+
+Manage saved destinations.
+
+Manage notification preferences.
+
+Delete account with confirmation and soft-delete grace period.
+
+14. Trip notes / journal
+The PDF defines a note-taking area for trip-level or day-level notes, reminders, and timestamps.
+​
+
+Detailed functionality
+
+Add, edit, and delete notes.
+
+Store notes per trip, per stop, or per day.
+
+Timestamp each note.
+
+Sort notes by latest or itinerary date.
+
+Optional rich text formatting.
+
+Attach images or documents.
+
+Reminder markers for important information such as hotel check-in.
+
+15. Admin analytics dashboard
+The brief marks this as optional, but including it can strengthen the submission.
+​
+
+Detailed functionality
+
+View total users.
+
+View total trips created.
+
+View top cities and most selected activities.
+
+Track active users over time.
+
+Inspect trip completion patterns.
+
+See overall sharing statistics.
+
+Manage user status and moderate misuse if needed.
+
+AI-powered features
+The secondary specification shared by the user asks for strong AI-powered capabilities. These should be implemented in a practical and explainable way rather than as a marketing label.
+
+AI Trip Planner
+Generate a first draft itinerary based on destination, duration, budget, and travel type.
+
+Suggest stop order and approximate days per city.
+
+Recommend activities per day.
+
+Explain why recommendations were selected.
+
+Smart recommendations
+Nearby attractions based on current selected city.
+
+Cheaper alternative activities when budget is tight.
+
+Better route suggestions to reduce travel time.
+
+Packing suggestions based on weather and destination profile.
+
+Smart budget estimation
+Use dynamic destination cost data, trip duration, traveler count, and activity type.
+
+Recalculate estimates as the itinerary changes.
+
+Warn about unrealistic budgets early.
+
+AI usage guideline
+The user explicitly asked that AI/code snippets should not be blindly copied. Therefore, the project process should include:
+
+Reviewing every AI-generated snippet before use.
+
+Adapting generated code to the project’s data model and architecture.
+
+Documenting assumptions.
+
+Testing outputs thoroughly instead of trusting raw generated code.
+
+Real-time and dynamic requirements
+The user clearly stated that the solution must use real-time or dynamic data sources and avoid static JSON as a final dependency. Therefore, the architecture should include the following:
+
+City and destination data fetched from APIs or refreshed server-side datasets.
+
+Activity search driven by live API data or database records.
+
+Budget calculations based on stored or refreshed cost data.
+
+Real-time collaboration on itineraries using Socket.IO.
+
+Live notifications for changes, reminders, or budget warnings.
+
+Database-backed state for all persisted trip entities.
+
+Static JSON may be used only:
+
+For very early prototyping.
+
+For local mock data during isolated UI development.
+
+For fallback demo content if APIs are temporarily unavailable.
+
+But the final submission must clearly demonstrate dynamic data flow.
+
+Backend architecture
+A strong backend is one of the user’s main priorities. The backend should be designed as a modular, scalable REST API service.
+
+Architectural pattern
+Recommended pattern:
+
+Routes layer for API endpoint mapping.
+
+Controller layer for HTTP request handling.
+
+Service layer for business logic.
+
+Repository/data-access layer using Prisma.
+
+Middleware layer for auth, validation, logging, rate limiting, and error handling.
+
+Utility layer for JWT, email, upload, and response formatting.
+
+Suggested backend modules
+Auth module.
+
+User module.
+
+Trip module.
+
+Itinerary module.
+
+Destination module.
+
+Activity module.
+
+Budget/Expense module.
+
+Checklist module.
+
+Notes module.
+
+Share/Collaboration module.
+
+Admin module.
+
+Notification module.
+
+Upload module.
+
+Suggested folder structure
+text
+traveloop/
+  client/
+    src/
+      app/
+      components/
+      features/
+      hooks/
+      services/
+      store/
+      lib/
+      types/
+      styles/
+  server/
+    src/
+      config/
+      controllers/
+      routes/
+      services/
+      repositories/
+      middleware/
+      validators/
+      utils/
+      sockets/
+      jobs/
+      types/
+      app.ts
+      server.ts
+    prisma/
+      schema.prisma
+      migrations/
+Database design
+Because the brief strongly emphasizes relational storage for itineraries, stops, activities, and expenses, the database should be modeled carefully.
+​
+
+Main entities
+users
+
+sessions
+
+trips
+
+trip_collaborators
+
+itinerary_stops
+
+itinerary_days
+
+day_activities
+
+destinations
+
+activities
+
+expenses
+
+checklist_templates
+
+checklist_items
+
+notes
+
+shared_trips
+
+notifications
+
+admin_analytics_snapshots
+
+Relationship summary
+One user can create many trips.
+
+One trip can have many itinerary stops.
+
+One itinerary stop belongs to one destination.
+
+One itinerary day belongs to one trip and optionally one stop.
+
+One day can contain many scheduled activities.
+
+One trip can have many expenses, notes, checklist items, and shared links.
+
+One trip can have many collaborators.
+
+One user can save many destinations and create many notes.
+
+Recommended PostgreSQL schema outline
+sql
+users (
+  id UUID PK,
+  name VARCHAR,
+  email VARCHAR UNIQUE,
+  password_hash TEXT,
+  avatar_url TEXT,
+  role VARCHAR DEFAULT 'USER',
+  preferred_language VARCHAR,
+  preferred_currency VARCHAR,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  deleted_at TIMESTAMP NULL
+)
+
+trips (
+  id UUID PK,
+  owner_id UUID FK -> users.id,
+  title VARCHAR,
+  description TEXT,
+  start_date DATE,
+  end_date DATE,
+  traveler_count INT,
+  budget_min DECIMAL,
+  budget_max DECIMAL,
+  estimated_budget DECIMAL,
+  actual_spent DECIMAL,
+  cover_image_url TEXT,
+  travel_type VARCHAR,
+  status VARCHAR,
+  privacy VARCHAR,
+  slug VARCHAR UNIQUE,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  deleted_at TIMESTAMP NULL
+)
+
+destinations (
+  id UUID PK,
+  external_source_id VARCHAR,
+  city_name VARCHAR,
+  country_name VARCHAR,
+  region_name VARCHAR,
+  latitude DECIMAL,
+  longitude DECIMAL,
+  popularity_score DECIMAL,
+  cost_index DECIMAL,
+  image_url TEXT,
+  metadata JSONB,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+)
+
+itinerary_stops (
+  id UUID PK,
+  trip_id UUID FK -> trips.id,
+  destination_id UUID FK -> destinations.id,
+  stop_order INT,
+  arrival_date DATE,
+  departure_date DATE,
+  notes TEXT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  deleted_at TIMESTAMP NULL
+)
+
+itinerary_days (
+  id UUID PK,
+  trip_id UUID FK -> trips.id,
+  stop_id UUID FK -> itinerary_stops.id,
+  day_number INT,
+  date DATE,
+  theme VARCHAR,
+  summary TEXT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+)
+
+activities (
+  id UUID PK,
+  destination_id UUID FK -> destinations.id,
+  title VARCHAR,
+  category VARCHAR,
+  description TEXT,
+  estimated_cost DECIMAL,
+  estimated_duration_minutes INT,
+  rating DECIMAL,
+  image_url TEXT,
+  source VARCHAR,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+)
+
+day_activities (
+  id UUID PK,
+  itinerary_day_id UUID FK -> itinerary_days.id,
+  activity_id UUID FK -> activities.id,
+  start_time TIME,
+  end_time TIME,
+  custom_notes TEXT,
+  custom_cost DECIMAL,
+  sort_order INT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+)
+
+expenses (
+  id UUID PK,
+  trip_id UUID FK -> trips.id,
+  user_id UUID FK -> users.id,
+  category VARCHAR,
+  amount DECIMAL,
+  currency VARCHAR,
+  expense_date DATE,
+  note TEXT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  deleted_at TIMESTAMP NULL
+)
+
+notes (
+  id UUID PK,
+  trip_id UUID FK -> trips.id,
+  stop_id UUID FK -> itinerary_stops.id NULL,
+  itinerary_day_id UUID FK -> itinerary_days.id NULL,
+  user_id UUID FK -> users.id,
+  content TEXT,
+  attachment_url TEXT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  deleted_at TIMESTAMP NULL
+)
+
+checklist_items (
+  id UUID PK,
+  trip_id UUID FK -> trips.id,
+  category VARCHAR,
+  item_name VARCHAR,
+  is_packed BOOLEAN,
+  suggested_by_ai BOOLEAN,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  deleted_at TIMESTAMP NULL
+)
+
+shared_trips (
+  id UUID PK,
+  trip_id UUID FK -> trips.id,
+  public_token VARCHAR UNIQUE,
+  is_public BOOLEAN,
+  allow_copy BOOLEAN,
+  expires_at TIMESTAMP NULL,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+)
+
+trip_collaborators (
+  id UUID PK,
+  trip_id UUID FK -> trips.id,
+  user_id UUID FK -> users.id,
+  permission VARCHAR,
+  invited_at TIMESTAMP,
+  accepted_at TIMESTAMP NULL
+)
+
+notifications (
+  id UUID PK,
+  user_id UUID FK -> users.id,
+  type VARCHAR,
+  title VARCHAR,
+  message TEXT,
+  is_read BOOLEAN,
+  created_at TIMESTAMP
+)
+Database design principles
+Use UUIDs for public-safe identifiers.
+
+Apply foreign key constraints everywhere relevant.
+
+Add indexes on email, trip owner, trip dates, destination lookups, and public share tokens.
+
+Support soft delete with deleted_at in mutable business tables.
+
+Use timestamps on all records.
+
+Keep auditability for important trip edits if collaboration is enabled.
+
+API design
+The user asked for strong backend APIs. The following REST API design is suitable.
+
+Auth APIs
+POST /api/v1/auth/signup
+
+POST /api/v1/auth/login
+
+POST /api/v1/auth/forgot-password
+
+POST /api/v1/auth/reset-password
+
+POST /api/v1/auth/refresh-token
+
+POST /api/v1/auth/logout
+
+GET /api/v1/auth/me
+
+User APIs
+GET /api/v1/users/profile
+
+PUT /api/v1/users/profile
+
+PUT /api/v1/users/password
+
+DELETE /api/v1/users/account
+
+GET /api/v1/users/saved-destinations
+
+POST /api/v1/users/saved-destinations/:destinationId
+
+Trip APIs
+GET /api/v1/trips
+
+POST /api/v1/trips
+
+GET /api/v1/trips/:tripId
+
+PUT /api/v1/trips/:tripId
+
+DELETE /api/v1/trips/:tripId
+
+POST /api/v1/trips/:tripId/duplicate
+
+GET /api/v1/trips/:tripId/summary
+
+Itinerary APIs
+GET /api/v1/trips/:tripId/stops
+
+POST /api/v1/trips/:tripId/stops
+
+PUT /api/v1/trips/:tripId/stops/reorder
+
+PUT /api/v1/stops/:stopId
+
+DELETE /api/v1/stops/:stopId
+
+GET /api/v1/trips/:tripId/itinerary
+
+POST /api/v1/days
+
+POST /api/v1/day-activities
+
+PUT /api/v1/day-activities/:id
+
+DELETE /api/v1/day-activities/:id
+
+Destination and activity APIs
+GET /api/v1/destinations/search
+
+GET /api/v1/destinations/trending
+
+GET /api/v1/destinations/:id
+
+GET /api/v1/activities/search
+
+GET /api/v1/activities/:id
+
+POST /api/v1/trips/:tripId/activities
+
+DELETE /api/v1/trips/:tripId/activities/:activityId
+
+Budget APIs
+GET /api/v1/trips/:tripId/budget
+
+POST /api/v1/trips/:tripId/expenses
+
+PUT /api/v1/expenses/:expenseId
+
+DELETE /api/v1/expenses/:expenseId
+
+GET /api/v1/trips/:tripId/expenses
+
+Checklist and notes APIs
+GET /api/v1/trips/:tripId/checklist
+
+POST /api/v1/trips/:tripId/checklist
+
+PUT /api/v1/checklist/:itemId
+
+DELETE /api/v1/checklist/:itemId
+
+POST /api/v1/checklist/:tripId/reset
+
+GET /api/v1/trips/:tripId/notes
+
+POST /api/v1/trips/:tripId/notes
+
+PUT /api/v1/notes/:noteId
+
+DELETE /api/v1/notes/:noteId
+
+Sharing and collaboration APIs
+POST /api/v1/trips/:tripId/share
+
+GET /api/v1/shared/:token
+
+POST /api/v1/shared/:token/copy
+
+POST /api/v1/trips/:tripId/collaborators
+
+PUT /api/v1/trips/:tripId/collaborators/:userId
+
+DELETE /api/v1/trips/:tripId/collaborators/:userId
+
+Admin APIs
+GET /api/v1/admin/analytics
+
+GET /api/v1/admin/users
+
+GET /api/v1/admin/trips
+
+GET /api/v1/admin/destinations/top
+
+API quality rules
+Use proper HTTP status codes.
+
+Standardize success and error response format.
+
+Validate request bodies with Zod or Joi.
+
+Use centralized error middleware.
+
+Paginate list endpoints.
+
+Protect authenticated endpoints with JWT middleware.
+
+UI/UX requirements
+The user explicitly stated that the final solution must have a responsive and clean UI, robust validation, intuitive navigation, and proper spacing. Therefore, the design system should be treated as a core requirement, not decoration.
+
+UI principles
+Responsive on mobile, tablet, and desktop.
+
+Consistent color palette across all modules.
+
+Clear visual hierarchy.
+
+Card-based content sections.
+
+Smooth but purposeful animations.
+
+Accessible typography and contrast.
+
+Minimal clutter.
+
+Navigation requirements
+Left sidebar for desktop dashboard sections.
+
+Top navbar for quick actions and profile access.
+
+Mobile bottom navigation or collapsible drawer.
+
+Clearly grouped menu sections: Trips, Explore, Budget, Notes, Profile.
+
+Enough spacing between actionable items.
+
+Sticky actions for important flows such as Save Trip or Add City.
+
+Form UX requirements
+Inline validation messages.
+
+Disabled submit while invalid or loading.
+
+Date pickers with user-friendly interaction.
+
+Loading skeletons and empty states.
+
+Success/error feedback near the action source.
+
+Security requirements
+The secondary brief requires JWT auth, bcrypt, validation, rate limiting, CORS, Helmet, sanitization, XSS protection, and environment variable handling. These should be part of the implementation plan.
+
+Must-have security controls
+JWT authentication.
+
+bcrypt password hashing.
+
+Request validation on every write endpoint.
+
+Role-based authorization middleware.
+
+Helmet.js for common HTTP header protection.
+
+CORS configuration restricted by environment.
+
+Express rate limiter for auth-sensitive endpoints.
+
+Input sanitization to reduce XSS and injection risk.
+
+Parameterized ORM queries through Prisma.
+
+Secure environment variable usage with .env files excluded from Git.
+
+File upload validation and content-type checks.
+
+Offline/local-first considerations
+The user specifically asked to plan for offline or local solutions and not rely entirely on internet connectivity or cloud-only tools.
+
+Recommended approach:
+
+Core trip data must be stored in PostgreSQL and available locally in development through Docker.
+
+Local database and local asset fallback should work without internet once data is seeded.
+
+Progressive enhancement for dynamic APIs: cache last known city/activity search results where appropriate.
+
+If external APIs fail, the app should degrade gracefully instead of breaking the trip planner.
+
+Use service workers selectively for static frontend assets and recently viewed itineraries.
+
+Version control expectations
+The user clearly said proper Git usage is mandatory and one team member managing the repo alone is not enough. Therefore, the development workflow should include:
+
+GitHub repository with branch protection.
+
+Multiple contributors pushing meaningful commits.
+
+Feature-branch workflow.
+
+Pull requests for review and merge.
+
+Commit conventions such as feat:, fix:, refactor:, docs:.
+
+Clear ownership per module while preserving review by peers.
+
+README contribution guidelines.
+
+Performance optimization
+The system should be production-ready, so performance must be considered early.
+
+Frontend
+Route-based code splitting in Next.js.
+
+Image optimization.
+
+Debounced city/activity search.
+
+Lazy loading for heavy components such as maps and charts.
+
+Query caching with TanStack Query.
+
+Skeleton states for perceived performance.
+
+Backend
+Indexed queries for common filters.
+
+Pagination for trips, notes, and activities.
+
+Caching of trending destinations or reference datasets.
+
+Background jobs for email reminders and analytics snapshots.
+
+Efficient Prisma queries with selected fields and relation includes.
+
+Testing strategy
+A professional submission should include testing coverage.
+
+Frontend tests
+React Testing Library for component rendering and interactions.
+
+Form validation tests.
+
+State management tests for planner flows.
+
+Backend tests
+Jest with Supertest for API testing.
+
+Auth middleware tests.
+
+Trip creation and itinerary update tests.
+
+Budget calculation tests.
+
+End-to-end tests
+Playwright or Cypress for major flows such as signup, trip creation, itinerary editing, and sharing.
+
+Suggested development phases
+Phase 1: Foundation
+Setup monorepo or separated client/server repositories.
+
+Configure PostgreSQL with Prisma.
+
+Build authentication and base layout.
+
+Setup design system and protected routing.
+
+Phase 2: Trip management
+Implement create trip, my trips, and basic itinerary stop management.
+
+Add destination search using dynamic data.
+
+Phase 3: Planning intelligence
+Add activity search, itinerary builder, budget estimation, and expense tracking.
+
+Add charts and AI recommendation layer.
+
+Phase 4: Collaboration and sharing
+Public itinerary pages.
+
+Collaborator invites.
+
+Real-time updates.
+
+Notifications.
+
+Phase 5: Polish and deployment
+Testing.
+
+Performance optimization.
+
+Security hardening.
+
+Admin dashboard.
+
+Deployment and documentation.
+
+Deliverables to include
+For a complete submission, the project should include:
+
+Frontend application code.
+
+Backend application code.
+
+PostgreSQL schema and migrations.
+
+Seed scripts for sample dynamic-like local data.
+
+REST API implementation.
+
+Authentication system.
+
+Responsive UI.
+
+README.md.
+
+.env.example files.
+
+API documentation.
+
+Postman collection or Swagger/OpenAPI docs.
+
+Dummy demo users and sample trips.
+
+Deployment instructions.
+
+Final implementation recommendation
+Traveloop should be presented as a modern full-stack travel SaaS application with strong relational data modeling, a robust Express backend, PostgreSQL as the required relational database, and a responsive Next.js frontend. This aligns directly with the PDF’s requirement for a travel planning application that supports personalized itineraries, activity and destination discovery, automated budgeting, structured planning views, and public sharing.
+​
+
+The strongest submission will not just reproduce screens from the brief. It will demonstrate a cohesive system where the frontend, backend, database, validation, security, real-time features, and dynamic data sources work together cleanly. It should be obvious from the architecture that the team understands both product design and engineering fundamentals.
+
+Feature coverage checklist
+The following brief-origin features are fully covered in this documentation:
+
+Login / signup with forgot password and validation.
+​
+
+Dashboard with recent trips, popular cities, quick actions, and budget highlights.
+​
+
+Create trip screen with trip metadata and optional cover image.
+​
+
+My trips list with trip cards and management actions.
+​
+
+Itinerary builder with city/date/activity planning and reordering.
+​
+
+Itinerary visualization with day-wise and calendar/list modes.
+​
+
+City search with country, cost index, popularity, and add-to-trip flow.
+​
+
+Activity search with category, cost, duration, and add/remove actions.
+​
+
+Budget breakdown with transport, stay, meals, activities, charts, and alerts.
+​
+
+Packing checklist with categories and reset/reuse capability.
+​
+
+Shared/public itinerary with URL, copy trip, and read-only access.
+​
+
+User profile and settings with saved destinations and account controls.
+​
+
+Trip notes/journal with per-trip or per-stop notes and timestamps.
+​
+
+Optional admin analytics dashboard with trip and user trends.
+​
+
+Conclusion
+Traveloop is best implemented as a production-style AI-assisted travel planner with PostgreSQL, Express, Next.js, and a carefully normalized relational schema. The project should prove not only that the required screens exist, but that the system is dynamic, validated, secure, responsive, collaborative, and engineered with a proper backend-first mindset that matches the expectations in the problem statement and the additional constraints given for the solution.
